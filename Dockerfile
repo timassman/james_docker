@@ -74,19 +74,25 @@ RUN apt-get update && apt-get install -y \
     libusb-1.0-0-dev
 
 # The dustynv base image ships a minimal ROS2 CLI that is missing these extensions.
-# Without them, `ros2 topic`, `ros2 action` and `ros2 interface` are unavailable.
-RUN apt-get install -y \
+# Without them, `ros2 topic`, `ros2 action`, `ros2 interface` and `ros2 run` are unavailable.
+# apt-get update here too: when the layer above comes from the build cache its package lists
+# are stale, and the ROS apt server only keeps the latest version of each package.
+RUN apt-get update && apt-get install -y \
     ros-$ROS_DISTRO-ros2topic \
     ros-$ROS_DISTRO-ros2action \
-    ros-$ROS_DISTRO-ros2interface
+    ros-$ROS_DISTRO-ros2interface \
+    ros-$ROS_DISTRO-ros2run
 
 # ********************************************************
 # * Roomba (create_robot)                                *
 # ********************************************************
 
+# joy-linux: the Humble joy_node uses SDL2 and needs /dev/input/event*, but run.sh only
+# passes the Xbox controller's js* node into the container. joy_linux_node reads js* directly.
 RUN apt-get update && apt-get install -y \
     ros-$ROS_DISTRO-create-robot \
-    ros-$ROS_DISTRO-create-bringup
+    ros-$ROS_DISTRO-create-bringup \
+    ros-$ROS_DISTRO-joy-linux
 
 # ********************************************************
 # * Luxonis OAK-D Pro (DepthAI)                         *

@@ -351,18 +351,42 @@ old start time. Harmless for Docker, but **ROS nodes started before the clock is
 synchronized get wrong timestamps** (TF extrapolation errors, MoveIt "robot state not
 recent"). Check with `timedatectl` before starting ROS nodes.
 
-### `ros2: error: ... invalid choice: 'topic'`
+### `ros2: error: ... invalid choice: 'topic'` (or `'run'`)
 
-The current image lacks the `ros2 topic`, `ros2 action` and `ros2 interface` CLI
-extensions; `run.sh` installs them when the container is created. If that failed (e.g. no
-internet or the clock was not synchronized yet), install them inside the container:
+The current image lacks the `ros2 topic`, `ros2 action`, `ros2 interface` and `ros2 run`
+CLI extensions. `run.sh` installs the first three when the container is created. If that
+failed (e.g. no internet or the clock was not synchronized yet), or for `ros2 run`, install
+them inside the container:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y \
-    ros-humble-ros2topic ros-humble-ros2action ros-humble-ros2interface
+    ros-humble-ros2topic ros-humble-ros2action ros-humble-ros2interface ros-humble-ros2run
 ```
 
 This is no longer needed after the next image build: the Dockerfile already installs them.
+
+### `error while loading shared libraries: lib<name>.so` after installing a package
+
+The package lists in the current image are outdated. A package installed by hand now is
+built against the latest versions of its dependencies, but apt does not upgrade a dependency
+that is already installed unless the package asks for a minimum version. Install the
+package that provides the library as well; that upgrades it. Example: `joy_linux` needs
+`libdiagnostic_updater.so`, which only the newer `diagnostic_updater` contains:
+
+```bash
+sudo apt-get install -y ros-humble-diagnostic-updater
+```
+
+A fresh image build does not have this problem: all packages come from the same lists.
+
+### `xmlrpc.client.Fault: ... !rclpy.ok()` from `ros2 topic`
+
+The ROS 2 daemon (a background process that caches the discovered nodes and topics) is
+still running but no longer works. Stop it; the next `ros2` command starts a new one:
+
+```bash
+ros2 daemon stop
+```
 
 ### RViz on the laptop: "Unable to create a suitable GLXContext"
 
