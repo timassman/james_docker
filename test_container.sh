@@ -82,6 +82,8 @@ check_pkg nav2_bringup
 check_pkg rtabmap_ros
 check_pkg moveit_ros_planning
 check_pkg create_bringup
+check_pkg joy_linux
+check_pkg joy_teleop
 check_pkg open_manipulator_x_bringup
 check_pkg open_manipulator_x_moveit_config
 check_pkg dynamixel_hardware_interface
@@ -123,19 +125,27 @@ else
     warn "Could not query OAK-D devices (depthai error)"
 fi
 
-# ── Serial devices ────────────────────────────────────────────────────────────
-section "Serial devices"
+# ── Devices ───────────────────────────────────────────────────────────────────
+section "Devices"
 
-if [ -e /dev/ttyUSB0 ]; then
-    pass "/dev/ttyUSB0 present (Roomba)"
+# Names set by the udev rules on the host and passed in by run.sh
+if [ -e /dev/roomba ]; then
+    pass "/dev/roomba present (Roomba)"
 else
-    warn "/dev/ttyUSB0 not found — Roomba not connected or device not forwarded"
+    warn "/dev/roomba not found — Roomba not connected or device not forwarded"
 fi
 
-if [ -e /dev/ttyUSB1 ]; then
-    pass "/dev/ttyUSB1 present (OpenManipulator)"
+if [ -e /dev/openmanipulator ]; then
+    pass "/dev/openmanipulator present (OpenManipulator)"
 else
-    warn "/dev/ttyUSB1 not found — arm not connected or device not forwarded"
+    warn "/dev/openmanipulator not found — arm not connected or device not forwarded"
+fi
+
+# run.sh passes the real js* node behind the host's /dev/input/xbox-controller symlink
+if ls /dev/input/js* >/dev/null 2>&1; then
+    pass "$(ls /dev/input/js* | tr '\n' ' ')present (Xbox controller)"
+else
+    warn "/dev/input/js* not found — Xbox controller not connected when the container was created"
 fi
 
 # ── Summary ───────────────────────────────────────────────────────────────────
